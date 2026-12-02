@@ -12,6 +12,20 @@ follows:
    releases, and Linux kernel updates. They're also made to fix bugs and add
    features to the build infrastructure.
 
+## v0.1.15
+
+The Rock 5B's USB 3 controllers start. Their glue driver was switched off, so
+the device tree's `rockchip,rk3399-dwc3` wrappers (`usbdrd3_0`, `usbdrd3_1`,
+`usbhost3_0`) never got a driver, and no xHCI controller came up. On v0.1.13
+the lower blue USB-A port was dead (a device there never appears), and the
+upper blue port ran at USB 2.0 only. Now the upper blue port runs at USB 3
+(5 Gbit/s) and the lower blue port works at USB 2.0; its USB 3 lanes
+(`usbdp_phy1`) do not link yet.
+
+* `CONFIG_USB_DWC3_OF_SIMPLE=y` (linux-6.1.defconfig). It is on by default
+  (`default USB_DWC3`) and in Radxa's own `rockchip_linux_defconfig`; this
+  system had it off since its first version.
+
 ## v0.1.14
 
 chrony, so ImpalaOS can serve time to the ward devices on sites without
