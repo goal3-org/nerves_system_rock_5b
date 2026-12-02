@@ -12,6 +12,22 @@ follows:
    releases, and Linux kernel updates. They're also made to fix bugs and add
    features to the build infrastructure.
 
+## v0.1.16
+
+Both blue USB-A ports run at USB 2.0. With USB 3 on (v0.1.15), a USB 3 device
+plugged in at power-up was often never seen until it was replugged (USB
+Ethernet adapter and USB 3 stick, both blue ports, 4 of 5 cold boots on the
+bench), and a USB 3 device in the lower blue port looped on "Cannot enable.
+Maybe the USB cable is bad?". USB 2.0 devices (the 4G modem, the UPS's RS485
+adapter, keyboards) were not affected.
+
+* Lower blue (`usbdrd3_1`, `fc400000`): `maximum-speed = "high-speed"` on the
+  controller and on `usbdp_phy1` (linux/0003).
+* Upper blue (`usbhost3_0`, `fcd00000`, its SuperSpeed lanes only): disabled;
+  the port runs on `usb_host1` (`fc880000`) as on v0.1.13 (linux/0003).
+* The USB 3 glue driver from v0.1.15 stays: the lower blue port needs it even
+  at USB 2.0.
+
 ## v0.1.15
 
 The Rock 5B's USB 3 controllers start. Their glue driver was switched off, so

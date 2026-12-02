@@ -1,0 +1,64 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Goal3 <engineering@goal3.org>
+Date: Wed, 2 Dec 2026 21:00:00 +0100
+Subject: [PATCH] Run both blue USB-A ports of the ROCK 5B at USB 2.0
+
+With the USB 3 controllers running (v0.1.15), USB 3 devices on the two
+blue ports were unreliable on the bench:
+
+- A USB 3 device that is plugged in when the board powers up is often
+  never seen: no connect on the USB 2.0 port, none on the USB 3 port.
+  Only a replug brings it back. Seen with an RTL8153 Ethernet adapter
+  and a SanDisk USB 3.2 stick, in both blue ports (4 of 5 cold boots).
+- The lower blue port's USB 3 link (usbdp_phy1) does not train: a USB 3
+  device there loops on "usb usbN-port1: Cannot enable. Maybe the USB
+  cable is bad?" and never falls back to USB 2.0.
+
+USB 2.0 devices (keyboard) were fine throughout.
+
+Lower blue (usbdrd3_1, fc400000): maximum-speed = "high-speed" on the
+controller and on usbdp_phy1, as Rockchip's own boards do for this
+controller; the PHY driver then disables the U3 port in the GRF. Its
+USB 2.0 side needs this controller, so it stays on.
+
+Upper blue (usbhost3_0, fcd00000): the controller only carries the
+SuperSpeed lanes (combphy2); the port's USB 2.0 side is usb_host1
+(fc880000). Disabling it runs the port at USB 2.0 on usb_host1, as on
+v0.1.13.
+
+With both, the adapter and the stick came up at 480M in 5 of 5 cold
+boots, each in each port.
+---
+ arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts b/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts
+--- a/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts
+@@ -704,11 +704,11 @@
+ };
+ 
+ &usbhost3_0 {
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &usbhost_dwc3_0 {
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &combphy2_psu {
+@@ -729,10 +729,12 @@
+ };
+ 
+ &usbdrd_dwc3_1{
++	maximum-speed = "high-speed";
+ 	status = "okay";
+ };
+ 
+ &usbdp_phy1 {
++	maximum-speed = "high-speed";
+ 	status = "okay";
+ };
+ 
