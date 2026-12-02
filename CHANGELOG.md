@@ -12,6 +12,27 @@ follows:
    releases, and Linux kernel updates. They're also made to fix bugs and add
    features to the build infrastructure.
 
+## v0.1.15
+
+The current Nerves build base, for its security and bug fixes. No
+configuration change: every option in `nerves_defconfig` resolves as before,
+and the dnsmasq nftset patch (`patches/buildroot/0001-…`) applies unchanged.
+
+* `nerves_system_br` 1.34.4 -> 1.35.5
+  ([release notes](https://github.com/nerves-project/nerves_system_br/blob/v1.35.5/CHANGELOG.md)):
+  Buildroot 2026.05.2 -> 2026.08.2, Erlang/OTP 28.5.0.6 -> 28.5.0.9,
+  fwup 1.16.0 -> 1.17.2.
+* Packages on this system that change with it:
+  * dnsmasq 2.92rel2 -> 2.93 (fixes CVE-2026-2291, a heap overwrite with long
+    domain names; DNSSEC and DHCPv6-relay fixes)
+  * OpenSSL 3.6.3 -> 3.6.5, zlib 1.3.2 -> 1.4, libarchive 3.8.9 -> 3.8.10
+  * linux-firmware 20260410 -> 20260810 (the RTL8169 Ethernet, RTL88xx
+    Bluetooth and Mali firmware this system installs)
+  * wireless-regdb 2026.05.30 -> 2026.09.03, uboot-tools 2026.04 -> 2026.07
+* Unchanged: the toolchain (GCC 13.2; 1.35 does not need the 15.x toolchain),
+  OTP 28, chrony 4.8, nftables, and the kernel source (Radxa
+  `linux-6.1-stan-rkr4.1`, 6.1.84).
+
 ## v0.1.14
 
 chrony, so ImpalaOS can serve time to the ward devices on sites without
