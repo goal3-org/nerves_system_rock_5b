@@ -12,6 +12,24 @@ follows:
    releases, and Linux kernel updates. They're also made to fix bugs and add
    features to the build infrastructure.
 
+## v0.1.18
+
+The Nerves build base's security and bug fix release, for the dnsmasq fix:
+dnsmasq 2.92rel2 has CVE-2026-2291, a heap overwrite with long domain names.
+On this system dnsmasq answers DNS and DHCP for every ward device. No
+configuration change: every option in `nerves_defconfig` resolves as before.
+
+* `nerves_system_br` 1.34.4 -> 1.34.5
+  ([release notes](https://github.com/nerves-project/nerves_system_br/blob/v1.34.5/CHANGELOG.md)):
+  Buildroot 2026.05.2 -> 2026.05.3, fwup 1.16.0 -> 1.17.0.
+* Packages on this system that change with it:
+  * dnsmasq 2.92rel2 -> 2.93 (CVE-2026-2291). The nftset patch
+    (`patches/buildroot/0001`) still applies.
+  * OpenSSL 3.6.3 -> 3.6.4
+  * wireless-regdb 2026.05.30 -> 2026.09.03
+* Unchanged: the toolchain (GCC 13.2), Erlang/OTP 28.5.0.6, chrony 4.8,
+  nftables, and the kernel source (Radxa `linux-6.1-stan-rkr4.1`, 6.1.84).
+
 ## v0.1.17
 
 USB-C power delivery is off again. The board takes 5 V from its power supply,
