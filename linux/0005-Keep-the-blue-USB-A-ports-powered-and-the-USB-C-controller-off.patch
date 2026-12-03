@@ -1,0 +1,95 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Goal3 <engineering@goal3.org>
+Date: Thu, 3 Dec 2026 17:30:00 +0100
+Subject: [PATCH] Keep the ROCK 5B's blue USB-A ports powered and its USB-C
+ controller off
+
+Two changes that make the board file match mainline Linux in how the
+USB ports are powered and which USB controllers run. Mainline is what
+Armbian ships for this board (6.12.19 on the Signalytic units), and on
+those units all four USB-A ports work.
+
+vcc5v0_host (gpio4 PB0) is the 5 V switch the board files tie to the
+blue USB-A ports: mainline to the upper blue port's USB 2 PHY (u2phy3),
+Radxa's to the lower blue port's (u2phy1_otg). Mainline marks it
+regulator-always-on and regulator-boot-on. Radxa's board file marks it
+neither and makes it the VBUS supply of u2phy1_otg, so that PHY
+driver's OTG logic switches it. With always-on the regulator core keeps
+it on from boot and ignores a consumer's disable.
+
+The USB-C port's USB controller (usbdrd3_0, fc000000), its USB 2 PHY
+(u2phy0, u2phy0_otg) and the USB 3 side of its combo PHY
+(usbdp_phy0_u3) are off, as in mainline 6.12. Since v0.1.17 the FUSB302
+is off, so nothing sets the port's data role, and nothing on this
+system uses the port for USB data; it stays the power input. The combo
+PHY itself and its DisplayPort side (usbdp_phy0_dp) stay on: dp0 is
+enabled and uses them. The USB-A ports have controllers of their own.
+---
+ arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts | 29 ++++++++++++++++++++-----
+ 1 file changed, 24 insertions(+), 5 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts b/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts
+--- a/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts
+@@ -160,6 +160,14 @@
+ 		pinctrl-names = "default";
+ 		pinctrl-0 = <&vcc5v0_host_en>;
+ 		vin-supply = <&vcc5v0_sys>;
++		/*
++		 * Always on, as in mainline Linux. Below it is also the VBUS
++		 * supply of the lower blue port's USB 2 PHY, which would hand
++		 * this switch to that PHY driver's OTG logic; always-on keeps
++		 * the 5 V on whatever that logic decides.
++		 */
++		regulator-always-on;
++		regulator-boot-on;
+ 	};
+ 
+ 	vcc3v3_pcie2x1l2: vcc3v3-pcie2x1l2 {
+@@ -821,21 +829,27 @@
+ 	};
+ };
+ 
++/*
++ * The USB-C port's USB controller and its USB 2 PHY are off, as in
++ * mainline Linux: since v0.1.17 nothing tells them the port's data role
++ * (the FUSB302 is off), and nothing on this system uses the port for
++ * USB data. The USB-A ports have controllers of their own.
++ */
+ &u2phy0 {
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &u2phy0_otg {
+ 	rockchip,typec-vbus-det;
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &usbdrd3_0 {
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &usbdrd_dwc3_0 {
+-	status = "okay";
++	status = "disabled";
+ 	dr_mode = "otg";
+ 	usb-role-switch;
+ 	port {
+@@ -870,8 +884,13 @@
+ 	};
+ };
+ 
++/*
++ * Its USB 3 side goes with the controller. The PHY itself and its
++ * DisplayPort side stay: dp0 uses them, and a dp0 left waiting for its
++ * PHY would hold up the whole display (HDMI included).
++ */
+ &usbdp_phy0_u3 {
+-	status = "okay";
++	status = "disabled";
+ };
+ 
+ &usbdp_phy0_dp {
