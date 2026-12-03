@@ -12,6 +12,20 @@ follows:
    releases, and Linux kernel updates. They're also made to fix bugs and add
    features to the build infrastructure.
 
+## v0.1.19
+
+USB port power and the USB-C controller as in mainline Linux, which is what
+Armbian (the Signalytic units' system) runs on this board. Only the device
+tree changes (linux/0005); the kernel configuration is the same as v0.1.18's.
+
+* The 5 V switch for the blue USB-A ports (`vcc5v0_host`, gpio4 PB0) is always
+  on from boot. Radxa's board file left it to the lower blue port's USB 2 PHY
+  driver to switch it as that port's VBUS supply.
+* The USB-C port's USB controller (`usbdrd3_0`, fc000000), its USB 2 PHY and
+  the USB 3 side of its combo PHY are off. Since v0.1.17 nothing set the
+  port's data role; the port stays the power input. DisplayPort (`dp0`) keeps
+  the combo PHY's DisplayPort side.
+
 ## v0.1.18
 
 The Nerves build base's security and bug fix release, for the dnsmasq fix:
