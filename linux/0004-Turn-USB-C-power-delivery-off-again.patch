@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Goal3 <engineering@goal3.org>
+Date: Thu, 3 Dec 2026 11:00:00 +0100
+Subject: [PATCH] Turn USB-C power delivery off again on ROCK 5B
+
+The board's USB-C power input has a USB PD controller, an FUSB302 on
+i2c4 (address 0x22). Its connector names usbdrd_dwc3_0 as its USB role
+switch, so until v0.1.15 started the USB 3 controllers, its driver
+waited for that controller and never bound: the board took 5 V from
+its power supply and nothing in the kernel spoke USB PD. Since v0.1.15
+the driver binds, and the kernel negotiates PD with the supply (20 V on
+the bench).
+
+Mainline Linux keeps this controller off on the ROCK 5B, 5B+ and 5T
+(commit 67b2c15d8fb3, status = "fail"): the kernel sends its first PD
+messages seconds after power-up, later than the specification allows,
+and a supply may answer with a hard reset, which cuts VBUS and
+power-cycles the whole board. Mainline expects the bootloader to start
+PD early; the SPI U-Boot on these boards does not.
+
+Disable the node, so the board powers as it did up to v0.1.14.
+usbdrd_dwc3_0 (role switch) and usbdp_phy0 (orientation switch, DP alt
+mode mux) only register those switches and do not wait for the
+FUSB302; fw_devlink makes no link to a disabled node. The USB-C port
+loses its data role switching (OTG) and DisplayPort alt mode; the
+four USB-A ports are not involved.
+---
+ arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts b/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts
+--- a/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts
+@@ -756,7 +756,14 @@
+ 		pinctrl-names = "default";
+ 		pinctrl-0 = <&usbc0_int>;
+ 		vbus-supply = <&vcc12v_dcin>;
+-		status = "okay";
++		/*
++		 * Off, as in mainline Linux: the kernel starts USB-C power
++		 * delivery seconds after power-up, too late for some power
++		 * supplies, which answer with a hard reset: VBUS is cut and
++		 * the board power-cycles. Without it the board runs on the
++		 * supply's 5 V, as it did before v0.1.15.
++		 */
++		status = "disabled";
+ 
+ 		ports {
+ 			#address-cells = <1>;

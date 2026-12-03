@@ -12,6 +12,24 @@ follows:
    releases, and Linux kernel updates. They're also made to fix bugs and add
    features to the build infrastructure.
 
+## v0.1.17
+
+USB-C power delivery is off again. The board takes 5 V from its power supply,
+as it did up to v0.1.14. Since v0.1.15 started the USB 3 controllers, the
+kernel's driver for the USB-C power controller (FUSB302, i2c4 address 0x22)
+could bind, and the kernel negotiated USB PD with the supply (20 V on the
+bench). Mainline Linux keeps this controller off on the ROCK 5B for a reason:
+the kernel starts PD seconds after power-up, too late for some supplies, which
+answer with a hard reset that cuts power to the whole board. Nobody knows yet
+which supplies the field units use, so the board goes back to what the fleet
+ran on.
+
+* The FUSB302 node is disabled in the board's device tree (linux/0004).
+* The USB-C port has no data role switching (OTG) and no DisplayPort alt mode.
+  It stays the power input. The four USB-A ports are unchanged from v0.1.16.
+* Only the device tree changes. The kernel configuration is the same as
+  v0.1.16's.
+
 ## v0.1.16
 
 Both blue USB-A ports run at USB 2.0. With USB 3 on (v0.1.15), a USB 3 device
