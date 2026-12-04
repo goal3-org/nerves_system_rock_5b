@@ -12,6 +12,21 @@ follows:
    releases, and Linux kernel updates. They're also made to fix bugs and add
    features to the build infrastructure.
 
+## v0.1.19
+
+The M.2 E-key slot, for a Wi-Fi/Bluetooth card, is off. ImpalaOS units have
+no card there, so every boot logged errors from the slot's PCIe lane
+("rk-pcie fe170000.pcie: PCIe Link Fail", "failed to initialize host") and
+from the card's Bluetooth ("Bluetooth: hci0: … tx timeout", "BCM: failed to
+write update baudrate", "BCM: Reset failed").
+
+* `pcie2x1l0` (`fe170000`) and `uart6` are disabled in the board's device
+  tree (linux/0005). The slot's 3.3 V supply stays on.
+* A Wi-Fi/Bluetooth card in the slot no longer works. The onboard 2.5GbE
+  (`pcie2x1l2`), the NVMe slot (`pcie3x4`) and the USB ports are not involved.
+* Only the device tree changes. The kernel configuration is the same as
+  v0.1.18's.
+
 ## v0.1.18
 
 The Nerves build base's security and bug fix release, for the dnsmasq fix:
