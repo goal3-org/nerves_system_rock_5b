@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Goal3 <engineering@goal3.org>
+Date: Fri, 4 Dec 2026 18:00:00 +0100
+Subject: [PATCH] Turn off the empty M.2 E-key slot of the ROCK 5B
+
+The board's M.2 E-key slot takes a Wi-Fi/Bluetooth card. Its PCIe lane
+is pcie2x1l0 (fe170000), and the card's Bluetooth is on uart6
+(brcm,bcm4345c5, powered from the slot's vcc3v3_pcie2x1l0). ImpalaOS
+units have no card in the slot, so every boot logged errors for both:
+
+  rk-pcie fe170000.pcie: PCIe Link Fail, LTSSM is 0x3, hw_retries=1
+  rk-pcie fe170000.pcie: failed to initialize host
+  Bluetooth: hci0: command 0xfc18 tx timeout
+  Bluetooth: hci0: BCM: failed to write update baudrate (-110)
+  Bluetooth: hci0: Failed to set baudrate
+  Bluetooth: hci0: BCM: Reset failed (-110)
+
+Disable both nodes. The slot's 3.3 V regulator and the wlan platform
+node stay as they are. The onboard 2.5GbE (pcie2x1l2, fe190000) and
+the NVMe (pcie3x4, fe150000) are other PCIe controllers and stay on.
+A Wi-Fi/Bluetooth card in the slot no longer works; ImpalaOS uses
+neither.
+---
+ arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts | 15 +++++++++++++--
+ 1 file changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts b/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts
+--- a/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3588-rock-5b.dts
+@@ -524,7 +524,13 @@
+ &uart6 {
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&uart6m1_xfer &uart6m1_ctsn &uart6m1_rtsn>;
+-	status = "okay";
++	/*
++	 * Off: the UART of the M.2 E-key slot, for the Bluetooth of a
++	 * Wi-Fi/Bluetooth card there. ImpalaOS units have no card in the
++	 * slot, so the Bluetooth driver only timed out at every boot
++	 * ("hci0: BCM: failed to write update baudrate", "Reset failed").
++	 */
++	status = "disabled";
+ 
+ 	bluetooth {
+ 		compatible = "brcm,bcm4345c5";
+@@ -908,7 +914,12 @@
+ &pcie2x1l0 {
+ 	reset-gpios = <&gpio4 RK_PA5 GPIO_ACTIVE_HIGH>;
+ 	vpcie3v3-supply = <&vcc3v3_pcie2x1l0>;
+-	status = "okay";
++	/*
++	 * Off: the PCIe lane of the M.2 E-key slot. With no card there it
++	 * only failed at every boot ("PCIe Link Fail", "failed to initialize
++	 * host"). The onboard 2.5GbE is on pcie2x1l2 and stays on.
++	 */
++	status = "disabled";
+ };
+ 
+ &combphy1_ps {
